@@ -34,6 +34,7 @@
     "web-vitals": "^2.1.4"
   },
   "scripts": {
+    "prestart": "lsof -t -i:3000 | xargs -r kill -9 || true",
     "start": "react-scripts start",
     "build": "react-scripts build",
     "test": "react-scripts test",

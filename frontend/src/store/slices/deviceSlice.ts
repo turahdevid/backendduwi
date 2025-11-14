@@ -28,7 +28,7 @@ const initialState: DeviceState = {
     loading: false,
     error: null,
   },
-  realtimeUpdates: false,
+  realtimeUpdates: true,
 };
 
 // Fetch all devices
@@ -150,9 +150,12 @@ const deviceSlice = createSlice({
     },
     updateDeviceLocation: (state, action: PayloadAction<{ deviceId: string; location: Location }>) => {
       const { deviceId, location } = action.payload;
-      
-      // Update current device if it's the one being updated
-      if (state.currentDevice?.id === deviceId) {
+
+      // Update current device if it's the one being updated (match by deviceId or id)
+      if (
+        state.currentDevice &&
+        (state.currentDevice.deviceId === deviceId || state.currentDevice.id === deviceId)
+      ) {
         state.currentDevice = {
           ...state.currentDevice,
           lastSeen: new Date().toISOString(),
@@ -161,16 +164,14 @@ const deviceSlice = createSlice({
             coordinates: [location.location.coordinates[0], location.location.coordinates[1]],
             timestamp: location.timestamp,
           },
-        };
-
-        // Add to locations if realtime updates are enabled
-        if (state.realtimeUpdates) {
-          state.locations.data = [location, ...state.locations.data].slice(0, 1000);
-        }
+          isActive: true,
+        } as Device;
       }
 
-      // Update in devices list
-      const deviceIndex = state.devices.findIndex((d) => d.id === deviceId);
+      // Update in devices list (match by deviceId or id)
+      const deviceIndex = state.devices.findIndex(
+        (d) => d.deviceId === deviceId || d.id === deviceId
+      );
       if (deviceIndex !== -1) {
         state.devices[deviceIndex] = {
           ...state.devices[deviceIndex],
@@ -180,7 +181,48 @@ const deviceSlice = createSlice({
             coordinates: [location.location.coordinates[0], location.location.coordinates[1]],
             timestamp: location.timestamp,
           },
-        };
+          isActive: true,
+        } as Device;
+      }
+
+      // Add to locations if realtime updates are enabled
+      if (state.realtimeUpdates) {
+        state.locations.data = [location, ...state.locations.data].slice(0, 1000);
+      }
+    },
+    applyInactive: (state, action: PayloadAction<{ deviceId: string; at?: string }>) => {
+      const { deviceId, at } = action.payload;
+      if (state.currentDevice && (state.currentDevice.deviceId === deviceId || state.currentDevice.id === deviceId)) {
+        state.currentDevice = {
+          ...state.currentDevice,
+          isActive: false,
+        } as Device;
+      }
+      const idx = state.devices.findIndex((d) => d.deviceId === deviceId || d.id === deviceId);
+      if (idx !== -1) {
+        state.devices[idx] = {
+          ...state.devices[idx],
+          isActive: false,
+        } as Device;
+      }
+    },
+    applyHeartbeat: (state, action: PayloadAction<{ deviceId: string; lastSeen?: string }>) => {
+      const { deviceId, lastSeen } = action.payload;
+      const iso = lastSeen || new Date().toISOString();
+      if (state.currentDevice && (state.currentDevice.deviceId === deviceId || state.currentDevice.id === deviceId)) {
+        state.currentDevice = {
+          ...state.currentDevice,
+          isActive: true,
+          lastSeen: iso,
+        } as Device;
+      }
+      const idx = state.devices.findIndex((d) => d.deviceId === deviceId || d.id === deviceId);
+      if (idx !== -1) {
+        state.devices[idx] = {
+          ...state.devices[idx],
+          isActive: true,
+          lastSeen: iso,
+        } as Device;
       }
     },
     toggleRealtimeUpdates: (state) => {
@@ -264,7 +306,7 @@ const deviceSlice = createSlice({
   },
 });
 
-export const { clearDeviceError, setCurrentDevice, updateDeviceLocation, toggleRealtimeUpdates } = deviceSlice.actions;
+export const { clearDeviceError, setCurrentDevice, updateDeviceLocation, applyHeartbeat, applyInactive, toggleRealtimeUpdates } = deviceSlice.actions;
 
 export const selectDevices = (state: RootState) => state.device.devices;
 export const selectCurrentDevice = (state: RootState) => state.device.currentDevice;

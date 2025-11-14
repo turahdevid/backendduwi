@@ -3,6 +3,8 @@ const Location = require('../models/Location');
 const ErrorResponse = require('../utils/errorResponse');
 const asyncHandler = require('../middleware/async');
 const mqttService = require('../services/mqttService');
+const { getIO } = require('../utils/socket');
+const { bumpActivity } = require('../utils/inactivity');
 
 const INACTIVE_TIMEOUT_MS = parseInt(process.env.DEVICE_INACTIVE_TIMEOUT_MS || '300000', 10); // default 5m
 
@@ -287,6 +289,11 @@ exports.heartbeatById = asyncHandler(async (req, res, next) => {
   device.lastSeen = new Date();
   device.isActive = true;
   await device.save();
+  try {
+    const io = getIO();
+    io.emit('deviceHeartbeat', { deviceId: device.deviceId, lastSeen: device.lastSeen.toISOString() });
+  } catch {}
+  try { bumpActivity(device.deviceId); } catch {}
   res.status(200).json({ success: true, data: applyStaleStatus(device) });
 });
 
@@ -301,6 +308,10 @@ exports.heartbeatByDeviceId = asyncHandler(async (req, res, next) => {
   device.lastSeen = new Date();
   device.isActive = true;
   await device.save();
+  try {
+    const io = getIO();
+    io.emit('deviceHeartbeat', { deviceId: device.deviceId, lastSeen: device.lastSeen.toISOString() });
+  } catch {}
   res.status(200).json({ success: true, data: applyStaleStatus(device) });
 });
 

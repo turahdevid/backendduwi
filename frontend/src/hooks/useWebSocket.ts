@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import type { Socket } from 'socket.io-client';
 import { AppDispatch, RootState } from '../store/store';
-import { updateDeviceLocation } from '../store/slices/deviceSlice';
+import { updateDeviceLocation, applyHeartbeat, applyInactive } from '../store/slices/deviceSlice';
 import { initSocket, getSocket, disconnectSocket } from '../utils/socket';
 
 const useWebSocket = () => {
@@ -25,6 +25,16 @@ const useWebSocket = () => {
     // Handle location updates
     socket.on('locationUpdate', (data: { deviceId: string; location: any }) => {
       dispatch(updateDeviceLocation(data));
+    });
+
+    // Handle heartbeat updates
+    socket.on('deviceHeartbeat', (data: { deviceId: string; lastSeen?: string }) => {
+      dispatch(applyHeartbeat(data));
+    });
+
+    // Handle inactivity timeout
+    socket.on('deviceInactive', (data: { deviceId: string; at?: string }) => {
+      dispatch(applyInactive(data));
     });
 
     // Handle connection errors

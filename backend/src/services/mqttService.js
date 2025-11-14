@@ -2,6 +2,8 @@ const mqtt = require('mqtt');
 const Location = require('../models/Location');
 const Device = require('../models/Device');
 const logger = require('../utils/logger');
+const { getIO } = require('../utils/socket');
+const { bumpActivity } = require('../utils/inactivity');
 
 class MQTTService {
   constructor() {
@@ -98,6 +100,7 @@ class MQTTService {
         },
         { new: true, runValidators: true }
       );
+      try { bumpActivity(deviceId); } catch {}
     } catch (error) {
       logger.error(`Error updating device location: ${error.message}`);
       throw error;
@@ -114,7 +117,7 @@ class MQTTService {
         return;
       }
 
-      await Location.create({
+      const created = await Location.create({
         device: device._id,
         location: {
           type: 'Point',
@@ -129,6 +132,24 @@ class MQTTService {
         timestamp: timestamp || new Date(),
         metadata: locationData.metadata || {}
       });
+
+      // Emit realtime update
+      try {
+        const io = getIO();
+        io.emit('locationUpdate', {
+          deviceId,
+          location: {
+            location: {
+              type: 'Point',
+              coordinates: [longitude, latitude]
+            },
+            timestamp: (timestamp ? new Date(timestamp) : new Date()).toISOString()
+          }
+        });
+      } catch (e) {
+        // socket not initialized or other non-critical error
+      }
+      try { bumpActivity(deviceId); } catch {}
     } catch (error) {
       logger.error(`Error saving location history: ${error.message}`);
       throw error;

@@ -2,9 +2,24 @@ import { io, Socket } from 'socket.io-client';
 
 let socket: Socket | null = null;
 
+function resolveSocketBaseUrl() {
+  const envUrl = process.env.REACT_APP_API_URL;
+  if (envUrl) {
+    try {
+      const u = new URL(envUrl);
+      // strip path like /api/v1
+      return `${u.protocol}//${u.host}`;
+    } catch {
+      // fallback to provided string
+      return envUrl;
+    }
+  }
+  return 'http://localhost:5050';
+}
+
 export const initSocket = (token: string): Socket => {
   if (!socket) {
-    socket = io(process.env.REACT_APP_API_URL || 'http://localhost:5000', {
+    socket = io(resolveSocketBaseUrl(), {
       auth: { token },
       transports: ['websocket'],
       reconnection: true,

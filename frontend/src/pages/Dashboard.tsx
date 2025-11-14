@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Box, Container, Stack, Typography, Paper, Button, Chip, Divider, Skeleton, IconButton, Tooltip, Slide } from '@mui/material';
+import { Box, Container, Stack, Typography, Paper, Button, Chip, Divider, Skeleton, IconButton, Tooltip, Slide, FormControlLabel, Switch } from '@mui/material';
+import L from 'leaflet';
 import DevicesOtherIcon from '@mui/icons-material/DevicesOther';
 import HealthAndSafetyIcon from '@mui/icons-material/HealthAndSafety';
 import SatelliteAltIcon from '@mui/icons-material/SatelliteAlt';
@@ -26,7 +27,7 @@ import {
   selectDeviceLocations,
   selectDeviceStats,
 } from '../store/slices/deviceSlice';
-import { selectAuth } from '../store/slices/authSlice';
+import { selectAuth, logout } from '../store/slices/authSlice';
 import type { Device } from '../types';
 import useWebSocket from '../hooks/useWebSocket';
 import type { RootState } from '../store/store';
@@ -43,7 +44,10 @@ const DashboardPage: React.FC = () => {
   const deviceError = useAppSelector((state: RootState) => state.device.error);
   const [selectedDeviceId, setSelectedDeviceId] = useState<string | undefined>(undefined);
   const [panelsVisible, setPanelsVisible] = useState<boolean>(true);
+  const [latestOnly, setLatestOnly] = useState<boolean>(true);
   const { sendCommand } = useWebSocket();
+  const [map, setMap] = useState<L.Map | null>(null);
+  const [cachedDevice, setCachedDevice] = useState<Device | null>(null);
   const glassPanelSx = {
     backdropFilter: 'blur(16px)',
     backgroundColor: 'rgba(255, 255, 255, 0.35)',
@@ -82,6 +86,13 @@ const DashboardPage: React.FC = () => {
     dispatch(fetchDeviceStats(selectedDeviceId));
   }, [dispatch, selectedDeviceId]);
 
+  // Cache last selected device to avoid UI blink while loading next one
+  useEffect(() => {
+    if (selectedDevice && !deviceLoading) {
+      setCachedDevice(selectedDevice);
+    }
+  }, [selectedDevice, deviceLoading]);
+
   const handleSelectDevice = (id: string, device?: Device) => {
     setSelectedDeviceId(id);
     const resolvedDevice =
@@ -104,6 +115,27 @@ const DashboardPage: React.FC = () => {
       totalLocations: stats?.stats?.totalLocations ?? 0,
     };
   }, [devices, selectedDevice, stats]);
+
+  // Cache last stable stats (avoid UI blinking when switching devices)
+  const [cachedStats, setCachedStats] = useState(derivedStats);
+  useEffect(() => {
+    if (!deviceLoading) {
+      setCachedStats(derivedStats);
+    }
+  }, [derivedStats, deviceLoading]);
+
+  const metricsRow = useMemo(() => (
+    <Box sx={{
+      display: 'grid',
+      gap: 2,
+      gridTemplateColumns: { xs: '1fr', md: 'repeat(4, minmax(0, 1fr))' },
+    }}>
+      <MetricCard compact inlineLabel label="Total Devices" value={cachedStats.total} valueKey={`total-${cachedStats.total}`} icon={<DevicesOtherIcon />} />
+      <MetricCard compact inlineLabel label="Active" value={cachedStats.active} valueKey={`active-${cachedStats.active}`} color="success" icon={<HealthAndSafetyIcon />} />
+      <MetricCard compact inlineLabel label="Inactive" value={cachedStats.inactive} valueKey={`inactive-${cachedStats.inactive}`} color="warning" icon={<DevicesOtherIcon />} />
+      <MetricCard compact inlineLabel label="Total Locations" value={cachedStats.totalLocations} valueKey={`loc-${cachedStats.totalLocations}`} color="info" icon={<MapIcon />} />
+    </Box>
+  ), [cachedStats.total, cachedStats.active, cachedStats.inactive, cachedStats.totalLocations]);
 
   const renderAuthNotice = () => (
     <Paper
@@ -149,10 +181,21 @@ const DashboardPage: React.FC = () => {
       {/* Fullscreen background map */}
       {isAuthenticated && (
         <Box sx={{ position: 'absolute', inset: 0, zIndex: 0 }}>
-          {locationsState.loading ? (
-            <Skeleton variant="rectangular" width="100%" height="100%" />
-          ) : (
-            <MapView device={selectedDevice} locations={locations} height="100vh" bare />
+          <MapView
+            device={selectedDevice}
+            locations={locations}
+            height="100vh"
+            bare
+            latestOnly={latestOnly}
+            onMapReady={(m) => setMap(m)}
+          />
+          {locationsState.loading && (
+            <Skeleton
+              variant="rectangular"
+              width="100%"
+              height="100%"
+              sx={{ position: 'absolute', inset: 0, zIndex: 0, opacity: 0.35, transition: 'opacity 200ms ease', willChange: 'opacity' }}
+            />
           )}
         </Box>
       )}
@@ -179,35 +222,60 @@ const DashboardPage: React.FC = () => {
             appear
           >
             <Stack spacing={2} sx={{ pointerEvents: panelsVisible ? 'auto' : 'none' }}>
-              {selectedDevice && (
-                <Stack direction="row" justifyContent="flex-end" spacing={2} alignItems="center">
+              {/* Use cachedDevice to keep UI stable while switching */}
+              <Stack direction="row" justifyContent="flex-end" spacing={2} alignItems="center" sx={{ px: 1 }}>
                   <Chip
                     icon={<SatelliteAltIcon />}
-                    label={selectedDevice.deviceId}
-                    color={selectedDevice.isActive ? 'success' : 'default'}
-                    variant={selectedDevice.isActive ? 'filled' : 'outlined'}
+                    label={(cachedDevice || selectedDevice)?.deviceId || '-'}
+                    color={(cachedDevice || selectedDevice)?.isActive ? 'success' : 'warning'}
+                    variant="filled"
+                    sx={{
+                      fontWeight: 700,
+                      bgcolor: (theme) => (cachedDevice || selectedDevice)?.isActive ? theme.palette.success.main : theme.palette.warning.main,
+                      color: (theme) => theme.palette.getContrastText((cachedDevice || selectedDevice)?.isActive ? theme.palette.success.main : theme.palette.warning.main),
+                      boxShadow: '0 3px 10px rgba(15,23,42,0.15)',
+                      transition: 'none !important'
+                    }}
                   />
-                  <Button variant="outlined" startIcon={<HistoryIcon />} onClick={handlePingDevice}>
+                  <FormControlLabel
+                    control={<Switch color="primary" checked={latestOnly} onChange={(e) => setLatestOnly(e.target.checked)} />}
+                    label={
+                      <Typography variant="button" sx={{ fontWeight: 700, letterSpacing: '0.08em' }}>
+                        {latestOnly ? 'LATEST ONLY' : 'SHOW PATH'}
+                      </Typography>
+                    }
+                  />
+                  <Button
+                    variant="contained"
+                    color="primary"
+                    sx={{ boxShadow: '0 6px 16px rgba(15,23,42,0.18)' }}
+                    onClick={() => {
+                      if (!map) return;
+                      const indonesiaBounds = L.latLngBounds([[-11.0, 95.0], [6.5, 141.0]]);
+                      map.fitBounds(indonesiaBounds, { padding: [24, 24] });
+                    }}
+                  >
+                    Reset View
+                  </Button>
+                  <Button variant="contained" startIcon={<HistoryIcon />} onClick={handlePingDevice} disabled={!cachedDevice && !selectedDevice} sx={{ boxShadow: '0 6px 16px rgba(15,23,42,0.18)' }}>
                     Ping Device
                   </Button>
-                </Stack>
-              )}
+                  <Button
+                    variant="contained"
+                    color="secondary"
+                    onClick={() => dispatch(logout())}
+                    sx={{ boxShadow: '0 6px 16px rgba(15,23,42,0.18)' }}
+                  >
+                    Logout
+                  </Button>
+              </Stack>
 
               {!isAuthenticated ? (
                 renderAuthNotice()
               ) : (
                 <Stack spacing={2}>
                   {/* Metric cards row */}
-                  <Box sx={{
-                    display: 'grid',
-                    gap: 2,
-                    gridTemplateColumns: { xs: '1fr', md: 'repeat(4, minmax(0, 1fr))' },
-                  }}>
-                    <MetricCard compact inlineLabel label="Total Devices" value={deviceLoading ? <Skeleton width={60} /> : derivedStats.total} caption="Jumlah perangkat terdaftar" icon={<DevicesOtherIcon />} />
-                    <MetricCard compact inlineLabel label="Active" value={deviceLoading ? <Skeleton width={40} /> : derivedStats.active} caption="Perangkat aktif" color="success" icon={<HealthAndSafetyIcon />} />
-                    <MetricCard compact inlineLabel label="Inactive" value={deviceLoading ? <Skeleton width={40} /> : derivedStats.inactive} caption="Perangkat tidak aktif" color="warning" icon={<DevicesOtherIcon />} />
-                    <MetricCard compact inlineLabel label="Total Locations" value={stats ? derivedStats.totalLocations : '-'} caption="Titik koordinat tersimpan" color="info" icon={<MapIcon />} />
-                  </Box>
+                  {metricsRow}
 
                   {/* Panels above the map */}
                   <Box sx={{
@@ -221,7 +289,7 @@ const DashboardPage: React.FC = () => {
                         devices={devices}
                         selectedId={selectedDeviceId}
                         onSelect={(id) => handleSelectDevice(id)}
-                        loading={deviceLoading}
+                        loading={deviceLoading && devices.length === 0}
                         containerSx={glassPanelSx}
                         onRefresh={() => dispatch(fetchDevices())}
                       />
@@ -239,15 +307,21 @@ const DashboardPage: React.FC = () => {
                         <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} divider={<Divider flexItem orientation="vertical" />}>
                           <Stack spacing={0.5} flex={1}>
                             <Typography variant="subtitle2" color="text.secondary">Last Update</Typography>
-                            <Typography variant="h6">{derivedStats.lastUpdate ? new Date(derivedStats.lastUpdate).toLocaleString() : '-'}</Typography>
+                            <Typography variant="body2" sx={{ fontWeight: 400 }}>
+                              {cachedStats.lastUpdate ? new Date(cachedStats.lastUpdate).toLocaleString() : '-'}
+                            </Typography>
                           </Stack>
                           <Stack spacing={0.5} flex={1}>
                             <Typography variant="subtitle2" color="text.secondary">Average Speed</Typography>
-                            <Typography variant="h6">{derivedStats.avgSpeed ? `${derivedStats.avgSpeed.toFixed(1)} km/h` : '-'}</Typography>
+                            <Typography variant="body2" sx={{ fontWeight: 400 }}>
+                              {cachedStats.avgSpeed ? `${cachedStats.avgSpeed.toFixed(1)} km/h` : '-'}
+                            </Typography>
                           </Stack>
                           <Stack spacing={0.5} flex={1}>
                             <Typography variant="subtitle2" color="text.secondary">Max Speed</Typography>
-                            <Typography variant="h6">{derivedStats.maxSpeed ? `${derivedStats.maxSpeed.toFixed(1)} km/h` : '-'}</Typography>
+                            <Typography variant="body2" sx={{ fontWeight: 400 }}>
+                              {cachedStats.maxSpeed ? `${cachedStats.maxSpeed.toFixed(1)} km/h` : '-'}
+                            </Typography>
                           </Stack>
                         </Stack>
                       </Paper>

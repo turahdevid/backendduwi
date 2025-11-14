@@ -1,6 +1,8 @@
 # GPS Tracker
 
-A real-time GPS tracking system with a modern dashboard UI. Track devices on a fullscreen OpenStreetMap background, view live locations and history, and manage devices securely.
+Real‑time GPS tracking system with a modern, glassmorphism dashboard. Fullscreen OpenStreetMap background, smooth panel animations, and real-time updates via Socket.IO. Includes HTTP simulator for device heartbeats/locations and optional MQTT integration.
+
+[Repo URL](https://github.com/duwiarsana/GPS-TRACKER-MQTT)
 
 ## Features
 
@@ -10,6 +12,10 @@ A real-time GPS tracking system with a modern dashboard UI. Track devices on a f
 - **User Authentication**: Secure user authentication and authorization
 - **RESTful API**: Comprehensive API for integration with other systems
 - **Responsive Dashboard**: Modern and responsive web interface
+- **Map View Toggle**: Switch between latest-only marker vs full path
+- **Persisted Map View**: Remembers last center/zoom across refresh
+- **Device Inactivity**: Auto-mark inactive after no heartbeat
+- **HTTP Simulator**: `frontend/public/device-simulator.html` for quick tests
 
 ## Tech Stack
 
@@ -19,6 +25,18 @@ A real-time GPS tracking system with a modern dashboard UI. Track devices on a f
 - **Auth**: JWT (JSON Web Tokens)
 - **Realtime**: WebSocket (internal) / optional MQTT integration
 - **Dev/Deploy**: Docker (MongoDB), npm workspaces
+
+## Quick Start
+
+From the monorepo root `gps-tracker`:
+
+```bash
+npm install
+# start both backend (5050) and frontend (3000) with port auto-kill
+npm run dev:all
+```
+
+Backend and frontend also support individual start scripts from their folders. Default credentials (if seeded): `admin@admin.com / admin123`.
 
 ## Prerequisites
 

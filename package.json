@@ -1,0 +1,12 @@
+{
+  "name": "gps-tracker-root",
+  "private": true,
+  "scripts": {
+    "dev-backend": "npm run dev --prefix backend",
+    "dev-frontend": "npm start --prefix frontend",
+    "dev:all": "concurrently \"npm:dev-backend\" \"npm:dev-frontend\""
+  },
+  "devDependencies": {
+    "concurrently": "^9.0.1"
+  }
+}
