@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GPS Device HTTP Simulator</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji"; margin: 24px; }
+    .card { max-width: 760px; margin: 0 auto; padding: 16px; border: 1px solid #ddd; border-radius: 10px; backdrop-filter: blur(10px); background: rgba(255,255,255,0.7); }
+    h1 { font-size: 20px; margin: 0 0 12px; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    label { font-size: 12px; opacity: .8; display: block; margin-bottom: 6px; text-transform: uppercase; letter-spacing: .06em; font-weight: 700; }
+    input, select { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid #ccc; font-size: 14px; }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+    button { padding: 10px 14px; border-radius: 8px; border: 0; background: #1976d2; color: #fff; font-weight: 600; cursor: pointer; }
+    button.secondary { background: #455a64; }
+    button.warn { background: #d32f2f; }
+    .log { margin-top: 16px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; font-size: 12px; white-space: pre-wrap; background: #0b1020; color: #d6e1ff; padding: 12px; border-radius: 8px; max-height: 300px; overflow: auto; }
+    .grid { display: grid; gap: 12px; }
+  </style>
+</head>
+<body>
+  <div class="card grid">
+    <h1>GPS Device HTTP Simulator</h1>
+
+    <div class="row">
+      <div>
+        <label>API Base URL</label>
+        <input id="api" placeholder="http://localhost:5050/api/v1">
+      </div>
+      <div>
+        <label>JWT Token</label>
+        <input id="token" placeholder="Paste token here">
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label>Device ID</label>
+        <input id="deviceId" placeholder="e.g. DEV-ABC123">
+      </div>
+      <div>
+        <label>Timestamp (optional)</label>
+        <input id="timestamp" placeholder="ISO string or leave blank for now()">
+      </div>
+    </div>
+
+    <div class="row-3">
+      <div>
+        <label>Latitude</label>
+        <input id="lat" type="number" step="0.000001" placeholder="-6.200000">
+      </div>
+      <div>
+        <label>Longitude</label>
+        <input id="lng" type="number" step="0.000001" placeholder="106.816666">
+      </div>
+      <div>
+        <label>Speed (km/h)</label>
+        <input id="speed" type="number" step="0.1" placeholder="25.5">
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label>Accuracy (m)</label>
+        <input id="accuracy" type="number" step="0.1" placeholder="10">
+      </div>
+      <div>
+        <label>Battery (%)</label>
+        <input id="battery" type="number" step="1" placeholder="78">
+      </div>
+    </div>
+
+    <div class="actions">
+      <button id="btnHeartbeat">Send Heartbeat</button>
+      <button id="btnLocation">Send Location</button>
+      <button id="btnRandom" class="secondary">Random Location Near</button>
+      <button id="btnAuto" class="secondary">Start Auto Heartbeat</button>
+      <button id="btnStop" class="warn">Stop Auto</button>
+    </div>
+
+    <div class="log" id="log"></div>
+  </div>
+
+  <script>
+    const els = (id) => document.getElementById(id);
+    const api = els('api');
+    const token = els('token');
+    const deviceId = els('deviceId');
+    const timestamp = els('timestamp');
+    const lat = els('lat');
+    const lng = els('lng');
+    const speed = els('speed');
+    const accuracy = els('accuracy');
+    const battery = els('battery');
+    const logEl = els('log');
+
+    // defaults
+    api.value = localStorage.getItem('sim_api') || 'http://localhost:5050/api/v1';
+    token.value = localStorage.getItem('sim_token') || '';
+    deviceId.value = localStorage.getItem('sim_deviceId') || '';
+
+    function savePrefs() {
+      localStorage.setItem('sim_api', api.value.trim());
+      localStorage.setItem('sim_token', token.value.trim());
+      localStorage.setItem('sim_deviceId', deviceId.value.trim());
+    }
+
+    function log(line) {
+      const time = new Date().toLocaleTimeString();
+      logEl.textContent = `[${time}] ${line}\n` + logEl.textContent;
+    }
+
+    async function post(path, body) {
+      savePrefs();
+      const url = api.value.replace(/\/$/, '') + path;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + token.value.trim()
+        },
+        body: JSON.stringify(body || {})
+      });
+      const text = await res.text();
+      try { return { ok: res.ok, status: res.status, data: JSON.parse(text) }; }
+      catch { return { ok: res.ok, status: res.status, data: text }; }
+    }
+
+    function num(v) { const n = Number(v); return Number.isFinite(n) ? n : undefined; }
+
+    function buildLocationPayload(randomize=false) {
+      let la = num(lat.value), ln = num(lng.value);
+      if (randomize) {
+        const jitter = () => (Math.random() - 0.5) * 0.002; // ~200m
+        la = (la ?? -6.2) + jitter();
+        ln = (ln ?? 106.8167) + jitter();
+        lat.value = la.toFixed(6);
+        lng.value = ln.toFixed(6);
+      }
+      const body = {
+        latitude: la,
+        longitude: ln,
+      };
+      const sp = num(speed.value); if (sp !== undefined) body.speed = sp;
+      const ac = num(accuracy.value); if (ac !== undefined) body.accuracy = ac;
+      const bt = num(battery.value); if (bt !== undefined) body.battery = { level: bt, isCharging: false };
+      const ts = timestamp.value.trim(); if (ts) body.timestamp = ts;
+      return body;
+    }
+
+    async function sendHeartbeat() {
+      const id = deviceId.value.trim();
+      if (!id) return log('Device ID is required');
+      const r = await post(`/devices/by-device-id/${encodeURIComponent(id)}/heartbeat`, {});
+      log(`Heartbeat -> ${r.status} ${r.ok ? 'OK' : 'ERR'} ${JSON.stringify(r.data)}`);
+    }
+
+    async function sendLocation(randomize=false) {
+      const id = deviceId.value.trim();
+      if (!id) return log('Device ID is required');
+      const body = buildLocationPayload(randomize);
+      if (typeof body.latitude !== 'number' || typeof body.longitude !== 'number') {
+        return log('Latitude and Longitude are required numbers');
+      }
+      const r = await post(`/devices/by-device-id/${encodeURIComponent(id)}/simulate/location`, body);
+      log(`Location -> ${r.status} ${r.ok ? 'OK' : 'ERR'} ${JSON.stringify(r.data)}`);
+    }
+
+    let autoTimer = null;
+    function startAuto() {
+      if (autoTimer) return;
+      autoTimer = setInterval(() => sendHeartbeat(), 30000); // every 30s
+      log('Auto Heartbeat started (30s interval)');
+    }
+    function stopAuto() {
+      if (autoTimer) { clearInterval(autoTimer); autoTimer = null; log('Auto Heartbeat stopped'); }
+    }
+
+    document.getElementById('btnHeartbeat').onclick = sendHeartbeat;
+    document.getElementById('btnLocation').onclick = () => sendLocation(false);
+    document.getElementById('btnRandom').onclick = () => sendLocation(true);
+    document.getElementById('btnAuto').onclick = startAuto;
+    document.getElementById('btnStop').onclick = stopAuto;
+  </script>
+</body>
+</html>
