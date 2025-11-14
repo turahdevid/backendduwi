@@ -1,0 +1,54 @@
+const express = require('express');
+const {
+  getDevices,
+  getDevice,
+  createDevice,
+  updateDevice,
+  deleteDevice,
+  getDeviceLocations,
+  sendCommandToDevice,
+  getDeviceStats,
+  heartbeatById,
+  heartbeatByDeviceId,
+  simulateLocationByDeviceId
+} = require('../controllers/devices');
+
+const Device = require('../models/Device');
+const advancedResults = require('../middleware/advancedResults');
+const { protect, authorize } = require('../middleware/auth');
+
+const router = express.Router({ mergeParams: true });
+
+// Re-route into other resource routers
+// router.use('/:deviceId/locations', locationRoutes);
+
+// Add protect and authorize middleware to all routes
+router.use(protect);
+router.use(authorize('user', 'admin'));
+
+router
+  .route('/')
+  .get(
+    advancedResults(Device, {
+      path: 'user',
+      select: 'name email'
+    }),
+    getDevices
+  )
+  .post(createDevice);
+
+router
+  .route('/:id')
+  .get(getDevice)
+  .put(updateDevice)
+  .delete(deleteDevice);
+
+// Device specific routes
+router.route('/:id/locations').get(getDeviceLocations);
+router.route('/:id/command').post(sendCommandToDevice);
+router.route('/:id/stats').get(getDeviceStats);
+router.route('/:id/heartbeat').post(heartbeatById);
+router.route('/by-device-id/:deviceId/heartbeat').post(heartbeatByDeviceId);
+router.route('/by-device-id/:deviceId/simulate/location').post(simulateLocationByDeviceId);
+
+module.exports = router;

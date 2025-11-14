@@ -1,0 +1,146 @@
+# GPS Tracker
+
+A real-time GPS tracking system with a modern dashboard UI. Track devices on a fullscreen OpenStreetMap background, view live locations and history, and manage devices securely.
+
+## Features
+
+- **Device Management**: Register and manage GPS devices with unique IDs
+- **Real-time Tracking**: View device locations in real-time using WebSockets
+- **Historical Data**: Access and visualize historical location data
+- **User Authentication**: Secure user authentication and authorization
+- **RESTful API**: Comprehensive API for integration with other systems
+- **Responsive Dashboard**: Modern and responsive web interface
+
+## Tech Stack
+
+- **Backend**: Node.js, Express, MongoDB (Mongoose)
+- **Frontend**: React, Redux Toolkit, Material UI (v5)
+- **Map**: React Leaflet + OpenStreetMap tiles
+- **Auth**: JWT (JSON Web Tokens)
+- **Realtime**: WebSocket (internal) / optional MQTT integration
+- **Dev/Deploy**: Docker (MongoDB), npm workspaces
+
+## Prerequisites
+
+- Node.js (v18+ recommended)
+- Docker (for MongoDB)
+- npm or yarn
+
+## Setup Instructions
+
+### Backend Setup
+
+1. Clone the repository:
+
+   ```bash
+   git clone https://github.com/yourusername/gps-tracker.git
+   cd gps-tracker
+   ```
+
+2. Start MongoDB using Docker:
+
+   ```bash
+   docker run -d --name mongo -p 27017:27017 mongo:6
+   ```
+
+3. Backend dependencies and env:
+
+   ```bash
+   cd backend
+   npm install
+   ```
+
+   Create `.env`:
+
+   ```env
+   NODE_ENV=development
+   PORT=5050
+   MONGODB_URI=mongodb://localhost:27017/gpstracker
+   JWT_SECRET=your_jwt_secret_key_here
+   JWT_EXPIRE=30d
+   JWT_COOKIE_EXPIRE=30
+   ```
+
+4. Seed default admin user (idempotent):
+
+   ```bash
+   npm run seed:admin
+   # Creates admin@admin.com / admin123 if not present
+   ```
+
+5. Start backend:
+
+   ```bash
+   npm run dev
+   ```
+
+### Frontend Setup
+
+1. Install and configure:
+
+   ```bash
+   cd ../frontend
+   npm install
+   ```
+
+   Create `.env`:
+
+   ```env
+   REACT_APP_API_URL=http://localhost:5050/api/v1
+   ```
+
+2. Start frontend:
+
+   ```bash
+   npm start
+   ```
+
+## API
+
+Base URL (dev): `http://localhost:5050/api/v1`
+
+## Device Integration (Optional MQTT)
+
+Devices may publish updates to an MQTT topic:
+
+```text
+gpstracker/device/{deviceId}/location
+```
+
+Example payload:
+
+```json
+{
+  "latitude": -6.200000,
+  "longitude": 106.816666,
+  "speed": 25.5,
+  "accuracy": 10.0,
+  "timestamp": "2023-11-14T12:00:00Z"
+}
+```
+
+## License
+
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+## Contributing
+
+1. Fork the repository
+2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
+3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
+4. Push to the branch (`git push origin feature/AmazingFeature`)
+5. Open a Pull Request
+
+## Support
+
+For support, please open an issue in the GitHub repository or contact the maintainers.
+
+---
+
+**Note**: This is a development version. For production deployment, make sure to:
+
+- Use managed MongoDB and secure your JWT secrets
+- Configure HTTPS/SSL
+- Harden CORS and cookies
+- Enable rate limiting and logging
+- Use a production-ready MQTT broker if MQTT is required
