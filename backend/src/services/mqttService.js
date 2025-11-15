@@ -94,9 +94,12 @@ class MQTTService {
           currentLocation: {
             type: 'Point',
             coordinates: [longitude, latitude],
-            timestamp: new Date()
+            timestamp: new Date(),
+            ...(typeof speed === 'number' ? { speed } : {}),
+            ...(typeof accuracy === 'number' ? { accuracy } : {}),
+            ...(battery ? { battery } : {}),
           },
-          ...(battery && { battery })
+          // keep root battery untouched; use currentLocation.battery for latest battery state
         },
         { new: true, runValidators: true }
       );
@@ -143,7 +146,10 @@ class MQTTService {
               type: 'Point',
               coordinates: [longitude, latitude]
             },
-            timestamp: (timestamp ? new Date(timestamp) : new Date()).toISOString()
+            timestamp: (timestamp ? new Date(timestamp) : new Date()).toISOString(),
+            ...(typeof speed === 'number' ? { speed } : {}),
+            ...(typeof accuracy === 'number' ? { accuracy } : {}),
+            ...(battery ? { battery: { level: battery.level, isCharging: battery.isCharging } } : {}),
           }
         });
       } catch (e) {
