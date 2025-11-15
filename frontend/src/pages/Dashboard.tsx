@@ -73,6 +73,49 @@ const DashboardPage: React.FC = () => {
     transition: 'background-color 350ms ease, backdrop-filter 350ms ease, border-color 350ms ease, box-shadow 350ms ease',
   } as const;
 
+  const visitsCount = useMemo(() => {
+    if (!locations?.length) return 0;
+    const RADIUS_M = 20;
+    const MIN_DURATION_MS = 60 * 1000;
+    const toRad = (d: number) => (d * Math.PI) / 180;
+    const haversine = (lat1: number, lon1: number, lat2: number, lon2: number) => {
+      const R = 6371000;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      return R * c;
+    };
+    const sorted = [...locations].sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
+    let centerLat = 0, centerLng = 0, count = 0;
+    let start: Date | null = null, end: Date | null = null;
+    let visits = 0;
+    const flush = () => {
+      if (start && end && count > 0) {
+        const duration = end.getTime() - start.getTime();
+        if (duration >= MIN_DURATION_MS) visits += 1;
+      }
+    };
+    for (const loc of sorted) {
+      const [lng, lat] = loc.location.coordinates as [number, number];
+      const t = new Date(loc.timestamp);
+      if (count === 0) {
+        centerLat = lat; centerLng = lng; count = 1; start = t; end = t; continue;
+      }
+      const dist = haversine(centerLat, centerLng, lat, lng);
+      if (dist <= RADIUS_M) {
+        centerLat = (centerLat * count + lat) / (count + 1);
+        centerLng = (centerLng * count + lng) / (count + 1);
+        count += 1; end = t;
+      } else {
+        flush();
+        centerLat = lat; centerLng = lng; count = 1; start = t; end = t;
+      }
+    }
+    flush();
+    return visits;
+  }, [locations]);
+
   useEffect(() => {
     if (!isAuthenticated) {
       return;
@@ -149,9 +192,9 @@ const DashboardPage: React.FC = () => {
       <MetricCard compact inlineLabel label="Total Devices" value={cachedStats.total} valueKey={`total-${cachedStats.total}`} icon={<DevicesOtherIcon />} />
       <MetricCard compact inlineLabel label="Active" value={cachedStats.active} valueKey={`active-${cachedStats.active}`} color="success" icon={<HealthAndSafetyIcon />} />
       <MetricCard compact inlineLabel label="Inactive" value={cachedStats.inactive} valueKey={`inactive-${cachedStats.inactive}`} color="warning" icon={<DevicesOtherIcon />} />
-      <MetricCard compact inlineLabel label="Total Locations" value={cachedStats.totalLocations} valueKey={`loc-${cachedStats.totalLocations}`} color="info" icon={<MapIcon />} />
+      <MetricCard compact inlineLabel label="Total Locations" value={visitsCount} valueKey={`visits-${visitsCount}`} color="info" icon={<MapIcon />} />
     </Box>
-  ), [cachedStats.total, cachedStats.active, cachedStats.inactive, cachedStats.totalLocations]);
+  ), [cachedStats.total, cachedStats.active, cachedStats.inactive, visitsCount]);
 
   const renderAuthNotice = () => (
     <Paper
