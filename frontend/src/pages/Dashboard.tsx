@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Box, Container, Stack, Typography, Paper, Button, Chip, Divider, Skeleton, IconButton, Tooltip, Slide, FormControlLabel, Switch } from '@mui/material';
+import { Box, Container, Stack, Typography, Paper, Button, Chip, Divider, Skeleton, IconButton, Tooltip, Slide, FormControlLabel, Switch, TextField } from '@mui/material';
 import L from 'leaflet';
 import DevicesOtherIcon from '@mui/icons-material/DevicesOther';
 import HealthAndSafetyIcon from '@mui/icons-material/HealthAndSafety';
@@ -45,6 +45,22 @@ const DashboardPage: React.FC = () => {
   const [selectedDeviceId, setSelectedDeviceId] = useState<string | undefined>(undefined);
   const [panelsVisible, setPanelsVisible] = useState<boolean>(true);
   const [latestOnly, setLatestOnly] = useState<boolean>(true);
+  const [dateStr, setDateStr] = useState<string | null>(null); // YYYY-MM-DD
+  const [fromTimeStr, setFromTimeStr] = useState<string | null>(null); // HH:MM
+  const [toTimeStr, setToTimeStr] = useState<string | null>(null); // HH:MM
+  const pathFrom = useMemo(() => {
+    if (!dateStr && !fromTimeStr) return null;
+    const d = dateStr || new Date().toISOString().slice(0, 10);
+    const t = fromTimeStr || '00:00';
+    return new Date(`${d}T${t}:00`);
+  }, [dateStr, fromTimeStr]);
+
+  const pathTo = useMemo(() => {
+    if (!dateStr && !toTimeStr) return null;
+    const d = dateStr || new Date().toISOString().slice(0, 10);
+    const t = toTimeStr || '23:59';
+    return new Date(`${d}T${t}:59`);
+  }, [dateStr, toTimeStr]);
   const { sendCommand } = useWebSocket();
   const [map, setMap] = useState<L.Map | null>(null);
   const [cachedDevice, setCachedDevice] = useState<Device | null>(null);
@@ -188,6 +204,8 @@ const DashboardPage: React.FC = () => {
             bare
             latestOnly={latestOnly}
             onMapReady={(m) => setMap(m)}
+            from={pathFrom}
+            to={pathTo}
           />
           {locationsState.loading && (
             <Skeleton
@@ -238,13 +256,51 @@ const DashboardPage: React.FC = () => {
                     }}
                   />
                   <FormControlLabel
-                    control={<Switch color="primary" checked={latestOnly} onChange={(e) => setLatestOnly(e.target.checked)} />}
+                    control={<Switch color="primary" checked={!latestOnly} onChange={(e) => setLatestOnly(!e.target.checked)} />}
                     label={
                       <Typography variant="button" sx={{ fontWeight: 700, letterSpacing: '0.08em' }}>
-                        {latestOnly ? 'LATEST ONLY' : 'SHOW PATH'}
+                        SHOW PATH
                       </Typography>
                     }
                   />
+                  <Stack
+                    direction={{ xs: 'column', md: 'row' }}
+                    spacing={1.5}
+                    alignItems="center"
+                    sx={{ opacity: latestOnly ? 0.5 : 1, transition: 'opacity 250ms ease' }}
+                  >
+                      <TextField
+                        label="Date"
+                        type="date"
+                        size="small"
+                        value={dateStr ?? ''}
+                        onChange={(e) => setDateStr(e.target.value || null)}
+                        InputLabelProps={{ shrink: true }}
+                        sx={{ minWidth: 170, bgcolor: 'rgba(255,255,255,0.9)', borderRadius: 1 }}
+                        disabled={latestOnly}
+                      />
+                      <TextField
+                        label="From"
+                        type="time"
+                        size="small"
+                        value={fromTimeStr ?? ''}
+                        onChange={(e) => setFromTimeStr(e.target.value || null)}
+                        InputLabelProps={{ shrink: true }}
+                        sx={{ minWidth: 150, bgcolor: 'rgba(255,255,255,0.9)', borderRadius: 1 }}
+                        disabled={latestOnly}
+                      />
+                      <TextField
+                        label="To"
+                        type="time"
+                        size="small"
+                        value={toTimeStr ?? ''}
+                        onChange={(e) => setToTimeStr(e.target.value || null)}
+                        InputLabelProps={{ shrink: true }}
+                        sx={{ minWidth: 150, bgcolor: 'rgba(255,255,255,0.9)', borderRadius: 1 }}
+                        disabled={latestOnly}
+                      />
+                      <Button variant="text" disabled={latestOnly} onClick={() => { setDateStr(null); setFromTimeStr(null); setToTimeStr(null); }}>Clear</Button>
+                  </Stack>
                   <Button
                     variant="contained"
                     color="primary"

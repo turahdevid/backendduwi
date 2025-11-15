@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { Paper } from '@mui/material';
-import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Popup, useMap, Polyline, CircleMarker } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import type { Device, Location } from '../types';
@@ -15,6 +15,8 @@ interface MapViewProps {
   latestOnly?: boolean;
   autoFit?: boolean;
   onMapReady?: (map: L.Map) => void;
+  from?: Date | string | null;
+  to?: Date | string | null;
 }
 
 const PersistView: React.FC<{ onReady?: (map: L.Map) => void }> = ({ onReady }) => {
@@ -40,7 +42,7 @@ const PersistView: React.FC<{ onReady?: (map: L.Map) => void }> = ({ onReady }) 
   return null;
 };
 
-const MapView: React.FC<MapViewProps> = ({ device, locations, height = 420, bare = false, latestOnly = true, autoFit = false, onMapReady }) => {
+const MapView: React.FC<MapViewProps> = ({ device, locations, height = 420, bare = false, latestOnly = true, autoFit = false, onMapReady, from, to }) => {
   // Load persisted view
   const persisted = useMemo(() => {
     try {
@@ -91,31 +93,63 @@ const MapView: React.FC<MapViewProps> = ({ device, locations, height = 420, bare
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
         <PersistView onReady={onMapReady} />
-        {latestOnly
-          ? latest && (() => {
-              const [lng, lat] = latest.location.coordinates as [number, number];
-              return (
-                <Marker key={latest._id || 'latest'} position={[lat, lng]}>
-                  <Popup>
-                    <strong>{device?.name || 'Device'}</strong><br />
-                    {new Date(latest.timestamp as any).toLocaleString()}<br />
-                    Lat: {lat.toFixed(6)}, Lng: {lng.toFixed(6)}
-                  </Popup>
-                </Marker>
-              );
-            })()
-          : locations.map((loc, idx) => {
-              const [lng, lat] = loc.location.coordinates as [number, number];
-              return (
-                <Marker key={loc._id || idx} position={[lat, lng]}>
-                  <Popup>
-                    <strong>{device?.name || 'Device'}</strong><br />
-                    {new Date(loc.timestamp as any).toLocaleString()}<br />
-                    Lat: {lat.toFixed(6)}, Lng: {lng.toFixed(6)}
-                  </Popup>
-                </Marker>
-              );
-            })}
+        {latestOnly ? (
+          latest && (() => {
+            const [lng, lat] = latest.location.coordinates as [number, number];
+            return (
+              <Marker key={latest._id || 'latest'} position={[lat, lng]}>
+                <Popup>
+                  <strong>{device?.name || 'Device'}</strong><br />
+                  {new Date(latest.timestamp as any).toLocaleString()}<br />
+                  Lat: {lat.toFixed(6)}, Lng: {lng.toFixed(6)}
+                </Popup>
+              </Marker>
+            );
+          })()
+        ) : (
+          (() => {
+            // Apply time range filtering if provided
+            const fromTs = from ? new Date(from as any).getTime() : Number.NEGATIVE_INFINITY;
+            const toTs = to ? new Date(to as any).getTime() : Number.POSITIVE_INFINITY;
+            const filtered = (locations && locations.length > 0 ? locations : (latest ? [latest] : []))
+              .filter((l) => {
+                const t = new Date((l as any).timestamp ?? Date.now()).getTime();
+                return t >= fromTs && t <= toTs;
+              });
+            const coords = filtered
+              .map((l) => {
+                const [lng, lat] = l.location.coordinates as [number, number];
+                return [lat, lng] as [number, number];
+              });
+            // Ensure path draws from oldest to newest if locations are latest-first
+            const positions = coords.length > 1 ? [...coords].reverse() : coords;
+            return (
+              <>
+                {positions.length > 1 && (
+                  <Polyline positions={positions} pathOptions={{ color: '#2563eb', weight: 4, opacity: 0.9 }} />
+                )}
+                {positions.length > 0 && (
+                  <CircleMarker center={positions[0]} radius={6} pathOptions={{ color: '#16a34a', fillColor: '#16a34a', fillOpacity: 1 }}>
+                    <Popup>Start</Popup>
+                  </CircleMarker>
+                )}
+                {positions.length > 0 && (
+                  <Marker key={(latest?._id) || 'path-latest'} position={positions[positions.length - 1]}>
+                    <Popup>
+                      <strong>{device?.name || 'Device'}</strong><br />
+                      {latest?.timestamp ? new Date(latest.timestamp as any).toLocaleString() : ''}
+                    </Popup>
+                  </Marker>
+                )}
+                {positions.length > 0 && (
+                  <CircleMarker center={positions[positions.length - 1]} radius={6} pathOptions={{ color: '#dc2626', fillColor: '#dc2626', fillOpacity: 1 }}>
+                    <Popup>End</Popup>
+                  </CircleMarker>
+                )}
+              </>
+            );
+          })()
+        )}
         {autoFit ? null : null}
     </MapContainer>
   );
