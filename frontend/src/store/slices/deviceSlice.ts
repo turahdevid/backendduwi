@@ -186,6 +186,8 @@ const deviceSlice = createSlice({
             timestamp: location.timestamp,
             speed: location.speed,
             battery: location.battery,
+            accuracy: location.accuracy,
+            satellites: (location as any).satellites,
           },
           isActive: true,
         } as Device;
