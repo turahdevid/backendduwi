@@ -14,9 +14,10 @@ Real‑time GPS tracking system with a modern, glassmorphism dashboard. Fullscre
 - **Responsive Dashboard**: Modern and responsive web interface
 - **Map View Toggle**: Switch between latest-only marker vs full path, with date/time range filtering when showing the path
 - **Location History (Visits)**: Automatically aggregates nearby points into visits (20m radius, ≥1 minute dwell)
+- **Device Quick Stats**: Inline speed, satellites count, and color-coded battery level on device list
 - **Persisted Map View**: Remembers last center/zoom across refresh
 - **Device Inactivity**: Auto-mark inactive after no heartbeat
-- **HTTP Simulator**: `frontend/public/device-simulator.html` for quick tests
+- **HTTP Simulator**: `frontend/public/device-simulator.html` for quick tests (supports speed, accuracy, battery, satellites)
 
 ## Tech Stack
 
@@ -134,6 +135,7 @@ Example payload:
   "longitude": 106.816666,
   "speed": 25.5,
   "accuracy": 10.0,
+  "satellites": 8,
   "timestamp": "2023-11-14T12:00:00Z"
 }
 ```
