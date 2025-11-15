@@ -62,7 +62,7 @@
       </div>
     </div>
 
-    <div class="row">
+    <div class="row-3">
       <div>
         <label>Accuracy (m)</label>
         <input id="accuracy" type="number" step="0.1" placeholder="10">
@@ -70,6 +70,10 @@
       <div>
         <label>Battery (%)</label>
         <input id="battery" type="number" step="1" placeholder="78">
+      </div>
+      <div>
+        <label>Satellites</label>
+        <input id="satellites" type="number" step="1" placeholder="10">
       </div>
     </div>
 
@@ -95,6 +99,7 @@
     const speed = els('speed');
     const accuracy = els('accuracy');
     const battery = els('battery');
+    const satellites = els('satellites');
     const logEl = els('log');
 
     // defaults
@@ -147,6 +152,7 @@
       const sp = num(speed.value); if (sp !== undefined) body.speed = sp;
       const ac = num(accuracy.value); if (ac !== undefined) body.accuracy = ac;
       const bt = num(battery.value); if (bt !== undefined) body.battery = { level: bt, isCharging: false };
+      const sat = num(satellites.value); if (sat !== undefined) body.satellites = sat;
       const ts = timestamp.value.trim(); if (ts) body.timestamp = ts;
       return body;
     }

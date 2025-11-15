@@ -84,7 +84,7 @@ class MQTTService {
 
   async updateDeviceLocation(deviceId, locationData) {
     try {
-      const { latitude, longitude, speed, accuracy, battery } = locationData;
+      const { latitude, longitude, speed, accuracy, battery, satellites } = locationData;
       
       await Device.findOneAndUpdate(
         { deviceId },
@@ -98,6 +98,7 @@ class MQTTService {
             ...(typeof speed === 'number' ? { speed } : {}),
             ...(typeof accuracy === 'number' ? { accuracy } : {}),
             ...(battery ? { battery } : {}),
+            ...(typeof satellites === 'number' ? { satellites } : {}),
           },
           // keep root battery untouched; use currentLocation.battery for latest battery state
         },
@@ -112,7 +113,7 @@ class MQTTService {
 
   async saveLocationHistory(deviceId, locationData) {
     try {
-      const { latitude, longitude, speed, accuracy, battery, timestamp } = locationData;
+      const { latitude, longitude, speed, accuracy, battery, satellites, timestamp } = locationData;
       
       const device = await Device.findOne({ deviceId });
       if (!device) {
@@ -128,6 +129,7 @@ class MQTTService {
         },
         speed,
         accuracy,
+        satellites,
         battery: battery && {
           level: battery.level,
           isCharging: battery.isCharging
@@ -150,6 +152,7 @@ class MQTTService {
             ...(typeof speed === 'number' ? { speed } : {}),
             ...(typeof accuracy === 'number' ? { accuracy } : {}),
             ...(battery ? { battery: { level: battery.level, isCharging: battery.isCharging } } : {}),
+            ...(typeof satellites === 'number' ? { satellites } : {}),
           }
         });
       } catch (e) {

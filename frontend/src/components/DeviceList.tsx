@@ -2,6 +2,14 @@ import { Paper, List, ListItemButton, ListItemAvatar, Avatar, ListItemText, Chip
 import type { SxProps, Theme } from '@mui/material/styles';
 import GpsFixedIcon from '@mui/icons-material/GpsFixed';
 import PowerSettingsNewIcon from '@mui/icons-material/PowerSettingsNew';
+import SpeedRounded from '@mui/icons-material/SpeedRounded';
+import SatelliteAltRounded from '@mui/icons-material/SatelliteAltRounded';
+import BatteryChargingFullRounded from '@mui/icons-material/BatteryChargingFullRounded';
+import Battery0BarRounded from '@mui/icons-material/Battery0BarRounded';
+import Battery2BarRounded from '@mui/icons-material/Battery2BarRounded';
+import Battery4BarRounded from '@mui/icons-material/Battery4BarRounded';
+import Battery6BarRounded from '@mui/icons-material/Battery6BarRounded';
+import BatteryFullRounded from '@mui/icons-material/BatteryFullRounded';
 import type { Device } from '../types';
 import { formatDistanceToNow } from 'date-fns';
 import { useState } from 'react';
@@ -144,16 +152,50 @@ const DeviceList: React.FC<DeviceListProps> = ({ devices, selectedId, onSelect, 
                     <Typography variant="body2" color="text.secondary">
                       Device ID: {device.deviceId}
                     </Typography>
-                    <Typography variant="body2" color="text.secondary">
-                      Last seen {lastSeen}
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary">
-                      Speed: {typeof device.currentLocation?.speed === 'number' ? `${device.currentLocation.speed.toFixed(1)} km/h` : '-'}
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary">
-                      Battery: {typeof device.currentLocation?.battery?.level === 'number' ? `${Math.round(device.currentLocation.battery.level)}%` : '-'}
-                      {device.currentLocation?.battery ? (device.currentLocation.battery.isCharging ? ' (charging)' : ' (discharging)') : ''}
-                    </Typography>
+                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
+                      <Typography variant="body2" color="text.secondary">
+                        Last seen {lastSeen}
+                      </Typography>
+                      <Stack direction="row" spacing={2} alignItems="center">
+                        {/* Speed */}
+                        <Stack direction="row" spacing={0.75} alignItems="center">
+                          <SpeedRounded fontSize="small" color="action" />
+                          <Typography variant="body2" color="text.secondary">
+                            {typeof device.currentLocation?.speed === 'number' ? `${device.currentLocation.speed.toFixed(1)} km/h` : '-'}
+                          </Typography>
+                        </Stack>
+                        {/* Satellites */}
+                        <Stack direction="row" spacing={0.75} alignItems="center">
+                          <SatelliteAltRounded fontSize="small" color="action" />
+                          <Typography variant="body2" color="text.secondary">
+                            {typeof device.currentLocation?.satellites === 'number' ? `${device.currentLocation.satellites}` : '-'}
+                          </Typography>
+                        </Stack>
+                        {/* Battery with color-coded icon */}
+                        {(() => {
+                          const level = typeof device.currentLocation?.battery?.level === 'number' ? Math.round(device.currentLocation.battery.level) : null;
+                          const charging = !!device.currentLocation?.battery?.isCharging;
+                          const color = level == null ? 'text.secondary' : level < 20 ? 'error.main' : level < 50 ? 'warning.main' : 'success.main';
+                          const Icon = (() => {
+                            if (charging) return BatteryChargingFullRounded;
+                            if (level == null) return Battery4BarRounded;
+                            if (level < 5) return Battery0BarRounded;
+                            if (level < 25) return Battery2BarRounded;
+                            if (level < 60) return Battery4BarRounded;
+                            if (level < 85) return Battery6BarRounded;
+                            return BatteryFullRounded;
+                          })();
+                          return (
+                            <Stack direction="row" spacing={0.75} alignItems="center">
+                              <Icon fontSize="small" sx={{ color }} />
+                              <Typography variant="body2" sx={{ color }}>
+                                {level != null ? `${level}%` : '-'}
+                              </Typography>
+                            </Stack>
+                          );
+                        })()}
+                      </Stack>
+                    </Box>
                   </Stack>
                 }
               />

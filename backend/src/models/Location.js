@@ -27,6 +27,10 @@ const locationSchema = new mongoose.Schema({
     type: Number,
     min: 0
   },
+  satellites: {
+    type: Number,
+    min: 0
+  },
   battery: {
     level: Number,
     isCharging: Boolean

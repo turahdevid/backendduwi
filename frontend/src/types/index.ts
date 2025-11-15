@@ -19,10 +19,12 @@ export interface Device {
     coordinates: [number, number];
     timestamp: string;
     speed?: number;
+    accuracy?: number;
     battery?: {
       level: number;
       isCharging: boolean;
     };
+    satellites?: number;
   };
   user: string | User;
   createdAt: string;
@@ -45,6 +47,7 @@ export interface Location {
     level: number;
     isCharging: boolean;
   };
+  satellites?: number;
   timestamp: string;
   metadata?: Record<string, any>;
   createdAt: string;
