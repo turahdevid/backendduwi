@@ -147,6 +147,13 @@ const DeviceList: React.FC<DeviceListProps> = ({ devices, selectedId, onSelect, 
                     <Typography variant="body2" color="text.secondary">
                       Last seen {lastSeen}
                     </Typography>
+                    <Typography variant="body2" color="text.secondary">
+                      Speed: {typeof device.currentLocation?.speed === 'number' ? `${device.currentLocation.speed.toFixed(1)} km/h` : '-'}
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary">
+                      Battery: {typeof device.currentLocation?.battery?.level === 'number' ? `${Math.round(device.currentLocation.battery.level)}%` : '-'}
+                      {device.currentLocation?.battery ? (device.currentLocation.battery.isCharging ? ' (charging)' : ' (discharging)') : ''}
+                    </Typography>
                   </Stack>
                 }
               />

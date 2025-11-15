@@ -163,6 +163,8 @@ const deviceSlice = createSlice({
             type: 'Point',
             coordinates: [location.location.coordinates[0], location.location.coordinates[1]],
             timestamp: location.timestamp,
+            speed: location.speed,
+            battery: location.battery,
           },
           isActive: true,
         } as Device;
@@ -180,6 +182,8 @@ const deviceSlice = createSlice({
             type: 'Point',
             coordinates: [location.location.coordinates[0], location.location.coordinates[1]],
             timestamp: location.timestamp,
+            speed: location.speed,
+            battery: location.battery,
           },
           isActive: true,
         } as Device;

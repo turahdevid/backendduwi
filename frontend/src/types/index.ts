@@ -18,6 +18,11 @@ export interface Device {
     type: 'Point';
     coordinates: [number, number];
     timestamp: string;
+    speed?: number;
+    battery?: {
+      level: number;
+      isCharging: boolean;
+    };
   };
   user: string | User;
   createdAt: string;
