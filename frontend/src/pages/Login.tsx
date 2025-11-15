@@ -38,7 +38,7 @@ const LoginPage: React.FC = () => {
   };
 
   return (
-    <Box sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center', bgcolor: 'background.default', p: 2 }}>
+    <Box sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center', bgcolor: 'background.default', p: 2, position: 'relative' }}>
       <Paper elevation={0} sx={{ width: 420, p: 5, borderRadius: 4, border: '1px solid rgba(255,255,255,0.08)' }}>
         <Stack spacing={3} component="form" onSubmit={handleSubmit}>
           <Stack spacing={0.5} textAlign="center">
@@ -74,6 +74,9 @@ const LoginPage: React.FC = () => {
           </Button>
         </Stack>
       </Paper>
+      <Box sx={{ position: 'absolute', bottom: 12, left: 16, opacity: 0.8 }}>
+        <Typography variant="caption" color="text.secondary">© dwuiarsana {new Date().getFullYear()}</Typography>
+      </Box>
     </Box>
   );
 };
