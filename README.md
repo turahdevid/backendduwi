@@ -13,6 +13,7 @@ Real‑time GPS tracking system with a modern, glassmorphism dashboard. Fullscre
 - **RESTful API**: Comprehensive API for integration with other systems
 - **Responsive Dashboard**: Modern and responsive web interface
 - **Map View Toggle**: Switch between latest-only marker vs full path, with date/time range filtering when showing the path
+- **Location History (Visits)**: Automatically aggregates nearby points into visits (20m radius, ≥1 minute dwell)
 - **Persisted Map View**: Remembers last center/zoom across refresh
 - **Device Inactivity**: Auto-mark inactive after no heartbeat
 - **HTTP Simulator**: `frontend/public/device-simulator.html` for quick tests
