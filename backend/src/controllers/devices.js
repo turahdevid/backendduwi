@@ -135,7 +135,8 @@ exports.deleteDevice = asyncHandler(async (req, res, next) => {
     );
   }
 
-  await device.remove();
+  await Location.deleteMany({ device: device._id });
+  await device.deleteOne();
 
   res.status(200).json({
     success: true,

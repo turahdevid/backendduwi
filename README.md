@@ -165,3 +165,84 @@ For support, please open an issue in the GitHub repository or contact the mainta
 - Harden CORS and cookies
 - Enable rate limiting and logging
 - Use a production-ready MQTT broker if MQTT is required
+
+## WebSocket Events
+
+The frontend subscribes to these Socket.IO events emitted by the backend:
+
+- `locationUpdate`: { deviceId, latitude, longitude, speed?, accuracy?, battery?, satellites?, timestamp? }
+- `deviceHeartbeat`: { deviceId, lastSeen }
+- `deviceInactive`: { deviceId }
+
+These updates keep the device list and map in sync in real time.
+
+## Backend Environment Variables
+
+Create `backend/.env` with at least:
+
+```env
+NODE_ENV=development
+PORT=5050
+MONGODB_URI=mongodb://localhost:27017/gpstracker
+JWT_SECRET=your_jwt_secret_key_here
+JWT_EXPIRE=30d
+JWT_COOKIE_EXPIRE=30
+
+# Optional MQTT (enable if devices publish via broker)
+MQTT_URL=mqtt://localhost:1883
+MQTT_USERNAME=
+MQTT_PASSWORD=
+
+# Device inactivity threshold (ms)
+DEVICE_INACTIVE_TIMEOUT_MS=300000
+```
+
+## Device Simulator
+
+Use `frontend/public/device-simulator.html` to send test data without hardware.
+
+Steps:
+
+1. Ensure backend is running on 5050 and you are logged in.
+2. Open the file in your browser (or from the frontend dev server under `/device-simulator.html`).
+3. Fill fields: deviceId (must match the registered device), latitude, longitude, optional speed, accuracy, battery, satellites.
+4. Click Send Location. You should see the marker update and the device list show speed/satellites/battery.
+
+## Hardware (Optional)
+
+Firmware examples are provided under `hardware/`:
+
+- `arduino-uno-l80-mqtt/`: Arduino UNO + Quectel L80 + SIM800L (uses SoftwareSerial; limited throughput). Publishes MQTT location payloads.
+- `esp32c3-l80-sim800l/`: ESP32‑C3 + Quectel L80 + SIM800L (hardware UARTs; more reliable). Supports receiving a `PING` command and publishing immediately.
+
+Adjust broker credentials and topics in the sketches as needed.
+
+## Device Deletion
+
+- Deleting a device requires ownership or admin role.
+- On delete, the backend removes the device and its location history.
+- If the UI only knows `deviceId` (external), it resolves the MongoDB `_id` before calling the delete API.
+
+## Troubleshooting
+
+- Login fails / 401 / Network error:
+  - Ensure backend is running on `PORT=5050` and frontend `.env` has `REACT_APP_API_URL=http://localhost:5050/api/v1`.
+  - Confirm MongoDB is reachable (`MONGODB_URI`).
+- Realtime updates not appearing:
+  - Check browser console for WebSocket errors.
+  - Verify backend logs show `Connected to MQTT Broker` and subscriptions if using MQTT.
+- Delete device fails:
+  - Ensure you’re the owner or admin.
+  - Backend uses `deleteOne()` and also cleans up `Location` records.
+- Map tiles blocked or slow:
+  - Verify network connectivity to OpenStreetMap tile servers.
+
+## Repo Scripts
+
+From monorepo root `gps-tracker`:
+
+```bash
+npm run dev-backend   # nodemon backend on 5050
+npm run dev-frontend  # CRA dev server on 3000
+npm run dev:all       # run both concurrently
+```

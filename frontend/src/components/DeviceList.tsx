@@ -1,4 +1,4 @@
-import { Paper, List, ListItemButton, ListItemAvatar, Avatar, ListItemText, Chip, Stack, Typography, CircularProgress, Box, Button, Dialog, DialogTitle, DialogContent, DialogActions, TextField, Alert } from '@mui/material';
+import { Paper, List, ListItemButton, ListItemAvatar, Avatar, ListItemText, Chip, Stack, Typography, CircularProgress, Box, Button, Dialog, DialogTitle, DialogContent, DialogActions, TextField, Alert, IconButton, Tooltip } from '@mui/material';
 import type { SxProps, Theme } from '@mui/material/styles';
 import GpsFixedIcon from '@mui/icons-material/GpsFixed';
 import PowerSettingsNewIcon from '@mui/icons-material/PowerSettingsNew';
@@ -10,6 +10,7 @@ import Battery2BarRounded from '@mui/icons-material/Battery2BarRounded';
 import Battery4BarRounded from '@mui/icons-material/Battery4BarRounded';
 import Battery6BarRounded from '@mui/icons-material/Battery6BarRounded';
 import BatteryFullRounded from '@mui/icons-material/BatteryFullRounded';
+import DeleteOutlineRounded from '@mui/icons-material/DeleteOutlineRounded';
 import type { Device } from '../types';
 import { formatDistanceToNow } from 'date-fns';
 import { useState } from 'react';
@@ -33,6 +34,9 @@ const DeviceList: React.FC<DeviceListProps> = ({ devices, selectedId, onSelect, 
   const [name, setName] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Device | null>(null);
+  const [deleteLoading, setDeleteLoading] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const handleCreate = async () => {
     if (!deviceId || !name) {
@@ -51,6 +55,44 @@ const DeviceList: React.FC<DeviceListProps> = ({ devices, selectedId, onSelect, 
       setError(e?.response?.data?.error || 'Failed to create device');
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleRequestDelete = (device: Device) => {
+    setDeleteTarget(device);
+    setDeleteError(null);
+  };
+
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    let id = deleteTarget.id || deleteTarget._id;
+    if (!id) {
+      try {
+        // Fallback: resolve by deviceId from the list endpoint
+        const { data } = await apiService.getDevices();
+        const found = (data || []).find((d: any) => d.deviceId === deleteTarget.deviceId);
+        id = found?.id || found?._id;
+      } catch (e) {
+        // ignore, handled below
+      }
+      if (!id) {
+        setDeleteError('Unable to resolve device internal id. Please refresh the page and try again.');
+        return;
+      }
+    }
+    setDeleteLoading(true);
+    setDeleteError(null);
+    try {
+      await apiService.deleteDevice(id);
+      if (selectedId === id) {
+        onSelect('');
+      }
+      setDeleteTarget(null);
+      onRefresh && onRefresh();
+    } catch (e: any) {
+      setDeleteError(e?.response?.data?.error || 'Failed to delete device');
+    } finally {
+      setDeleteLoading(false);
     }
   };
 
@@ -194,6 +236,19 @@ const DeviceList: React.FC<DeviceListProps> = ({ devices, selectedId, onSelect, 
                             </Stack>
                           );
                         })()}
+                        {/* Delete */}
+                        <Tooltip title="Delete device">
+                          <IconButton
+                            size="small"
+                            color="error"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              handleRequestDelete(device);
+                            }}
+                          >
+                            <DeleteOutlineRounded fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
                       </Stack>
                     </Box>
                   </Stack>
@@ -215,6 +270,26 @@ const DeviceList: React.FC<DeviceListProps> = ({ devices, selectedId, onSelect, 
         <DialogActions>
           <Button onClick={() => setOpen(false)} disabled={submitting}>Cancel</Button>
           <Button variant="contained" onClick={handleCreate} disabled={submitting}>Save</Button>
+        </DialogActions>
+      </Dialog>
+      <Dialog open={!!deleteTarget} onClose={() => !deleteLoading && setDeleteTarget(null)} fullWidth maxWidth="xs">
+        <DialogTitle>Delete Device</DialogTitle>
+        <DialogContent sx={{ pt: 1 }}>
+          {deleteError && <Alert severity="error" sx={{ mb: 2 }}>{deleteError}</Alert>}
+          <Typography variant="body2" color="text.secondary">
+            Are you sure you want to delete
+            {' '}
+            <Typography component="span" fontWeight={600} color="text.primary">
+              {deleteTarget?.name || deleteTarget?.deviceId}
+            </Typography>
+            {' '}device? This action cannot be undone.
+          </Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setDeleteTarget(null)} disabled={deleteLoading}>Cancel</Button>
+          <Button variant="contained" color="error" onClick={handleDelete} disabled={deleteLoading}>
+            {deleteLoading ? 'Deleting...' : 'Delete'}
+          </Button>
         </DialogActions>
       </Dialog>
     </Paper>
