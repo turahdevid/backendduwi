@@ -15,6 +15,7 @@ Real‑time GPS tracking system with a modern, glassmorphism dashboard. Fullscre
 - **Map View Toggle**: Switch between latest-only marker vs full path, with date/time range filtering when showing the path
 - **Location History (Visits)**: Automatically aggregates nearby points into visits (20m radius, ≥1 minute dwell)
 - **Device Quick Stats**: Inline speed, satellites count, and color-coded battery level on device list
+- **Status Markers**: Circle markers with black border; green when online, red when offline, with glass tooltip on hover showing name, speed, satellites, battery, and coordinates
 - **Persisted Map View**: Remembers last center/zoom across refresh
 - **Device Inactivity**: Auto-mark inactive after no heartbeat
 - **HTTP Simulator**: `frontend/public/device-simulator.html` for quick tests (supports speed, accuracy, battery, satellites)

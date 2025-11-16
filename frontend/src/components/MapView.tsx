@@ -1,9 +1,18 @@
 import { useEffect, useMemo } from 'react';
 import { Paper } from '@mui/material';
-import { MapContainer, TileLayer, Marker, Popup, useMap, Polyline, CircleMarker } from 'react-leaflet';
+import { MapContainer, TileLayer, useMap, Polyline, CircleMarker, Tooltip } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import './MapView.css';
 import type { Device, Location } from '../types';
+import SpeedRounded from '@mui/icons-material/SpeedRounded';
+import SatelliteAltRounded from '@mui/icons-material/SatelliteAltRounded';
+import BatteryChargingFullRounded from '@mui/icons-material/BatteryChargingFullRounded';
+import Battery0BarRounded from '@mui/icons-material/Battery0BarRounded';
+import Battery2BarRounded from '@mui/icons-material/Battery2BarRounded';
+import Battery4BarRounded from '@mui/icons-material/Battery4BarRounded';
+import Battery6BarRounded from '@mui/icons-material/Battery6BarRounded';
+import BatteryFullRounded from '@mui/icons-material/BatteryFullRounded';
 
 const DEFAULT_COORDINATES: [number, number] = [106.816666, -6.2]; // Jakarta as default center
 
@@ -96,14 +105,50 @@ const MapView: React.FC<MapViewProps> = ({ device, locations, height = 420, bare
         {latestOnly ? (
           latest && (() => {
             const [lng, lat] = latest.location.coordinates as [number, number];
+            const online = !!device?.isActive;
+            const color = online ? '#16a34a' : '#dc2626';
+            const speed = (latest as any).speed ?? (device as any)?.currentLocation?.speed;
+            const sats = (latest as any).satellites ?? (device as any)?.currentLocation?.satellites;
+            const batteryObj = (latest as any).battery ?? (device as any)?.currentLocation?.battery;
+            const level = typeof batteryObj?.level === 'number' ? Math.round(batteryObj.level) : null;
+            const charging = !!batteryObj?.isCharging;
+            const batteryStr = level != null ? `${level}%${charging ? ' (charging)' : ''}` : '-';
+            const batteryColor = level == null ? 'text.secondary' : level < 20 ? 'error.main' : level < 50 ? 'warning.main' : 'success.main';
+            const BatteryIcon = (() => {
+              if (charging) return BatteryChargingFullRounded;
+              if (level == null) return Battery4BarRounded;
+              if (level < 5) return Battery0BarRounded;
+              if (level < 25) return Battery2BarRounded;
+              if (level < 60) return Battery4BarRounded;
+              if (level < 85) return Battery6BarRounded;
+              return BatteryFullRounded;
+            })();
             return (
-              <Marker key={latest._id || 'latest'} position={[lat, lng]}>
-                <Popup>
-                  <strong>{device?.name || 'Device'}</strong><br />
-                  {new Date(latest.timestamp as any).toLocaleString()}<br />
-                  Lat: {lat.toFixed(6)}, Lng: {lng.toFixed(6)}
-                </Popup>
-              </Marker>
+              <CircleMarker center={[lat, lng]} radius={8} pathOptions={{ color: '#000000', weight: 2, fillColor: color, fillOpacity: 1 }}>
+                <Tooltip className="glass-tooltip" direction="top" offset={[0, -8]} opacity={1} sticky>
+                  <div style={{
+                    padding: 8,
+                    borderRadius: 12,
+                    background: 'rgba(255,255,255,0.16)',
+                    border: '1px solid rgba(255,255,255,0.25)',
+                    boxShadow: '0 8px 24px rgba(0,0,0,0.2)',
+                    color: '#0f172a',
+                    backdropFilter: 'blur(8px)',
+                    WebkitBackdropFilter: 'blur(8px)'
+                  }}>
+                    <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 6 }}>{device?.name || 'Device'}</div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: 12 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}><SpeedRounded sx={{ fontSize: 16 }} />{typeof speed === 'number' ? `${speed.toFixed(1)} km/h` : '-'}</div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}><SatelliteAltRounded sx={{ fontSize: 16 }} />{typeof sats === 'number' ? sats : '-'}</div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <BatteryIcon sx={{ fontSize: 16, color: batteryColor }} />
+                      <span style={{ color: typeof batteryColor === 'string' ? undefined : undefined }}>{batteryStr}</span>
+                    </div>
+                  </div>
+                  <div style={{ marginTop: 4, fontFamily: 'monospace' }}>{lat.toFixed(6)}, {lng.toFixed(6)}</div>
+                  </div>
+                </Tooltip>
+              </CircleMarker>
             );
           })()
         ) : (
@@ -129,23 +174,60 @@ const MapView: React.FC<MapViewProps> = ({ device, locations, height = 420, bare
                   <Polyline positions={positions} pathOptions={{ color: '#2563eb', weight: 4, opacity: 0.9 }} />
                 )}
                 {positions.length > 0 && (
-                  <CircleMarker center={positions[0]} radius={6} pathOptions={{ color: '#16a34a', fillColor: '#16a34a', fillOpacity: 1 }}>
-                    <Popup>Start</Popup>
+                  <CircleMarker center={positions[0]} radius={6} pathOptions={{ color: '#000000', weight: 2, fillColor: '#16a34a', fillOpacity: 1 }}>
+                    <Tooltip className="glass-tooltip" direction="top" offset={[0, -6]} opacity={1} sticky>
+                      Start
+                    </Tooltip>
                   </CircleMarker>
                 )}
-                {positions.length > 0 && (
-                  <Marker key={(latest?._id) || 'path-latest'} position={positions[positions.length - 1]}>
-                    <Popup>
-                      <strong>{device?.name || 'Device'}</strong><br />
-                      {latest?.timestamp ? new Date(latest.timestamp as any).toLocaleString() : ''}
-                    </Popup>
-                  </Marker>
-                )}
-                {positions.length > 0 && (
-                  <CircleMarker center={positions[positions.length - 1]} radius={6} pathOptions={{ color: '#dc2626', fillColor: '#dc2626', fillOpacity: 1 }}>
-                    <Popup>End</Popup>
-                  </CircleMarker>
-                )}
+                {positions.length > 0 && (() => {
+                  const online = !!device?.isActive;
+                  const color = online ? '#16a34a' : '#dc2626';
+                  const latestPos = positions[positions.length - 1];
+                  const speed = (latest as any)?.speed ?? (device as any)?.currentLocation?.speed;
+                  const sats = (latest as any)?.satellites ?? (device as any)?.currentLocation?.satellites;
+                  const batteryObj = (latest as any)?.battery ?? (device as any)?.currentLocation?.battery;
+                  const level = typeof batteryObj?.level === 'number' ? Math.round(batteryObj.level) : null;
+                  const charging = !!batteryObj?.isCharging;
+                  const batteryStr = level != null ? `${level}%${charging ? ' (charging)' : ''}` : '-';
+                  const batteryColor = level == null ? 'text.secondary' : level < 20 ? 'error.main' : level < 50 ? 'warning.main' : 'success.main';
+                  const BatteryIcon = (() => {
+                    if (charging) return BatteryChargingFullRounded;
+                    if (level == null) return Battery4BarRounded;
+                    if (level < 5) return Battery0BarRounded;
+                    if (level < 25) return Battery2BarRounded;
+                    if (level < 60) return Battery4BarRounded;
+                    if (level < 85) return Battery6BarRounded;
+                    return BatteryFullRounded;
+                  })();
+                  return (
+                    <CircleMarker center={latestPos} radius={8} pathOptions={{ color: '#000000', weight: 2, fillColor: color, fillOpacity: 1 }}>
+                      <Tooltip className="glass-tooltip" direction="top" offset={[0, -8]} opacity={1} sticky>
+                        <div style={{
+                          padding: 8,
+                          borderRadius: 12,
+                          background: 'rgba(255,255,255,0.16)',
+                          border: '1px solid rgba(255,255,255,0.25)',
+                          boxShadow: '0 8px 24px rgba(0,0,0,0.2)',
+                          color: '#0f172a',
+                          backdropFilter: 'blur(8px)',
+                          WebkitBackdropFilter: 'blur(8px)'
+                        }}>
+                          <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 6 }}>{device?.name || 'Device'}</div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: 12 }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}><SpeedRounded sx={{ fontSize: 16 }} />{typeof speed === 'number' ? `${speed.toFixed(1)} km/h` : '-'}</div>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}><SatelliteAltRounded sx={{ fontSize: 16 }} />{typeof sats === 'number' ? sats : '-'}</div>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                              <BatteryIcon sx={{ fontSize: 16, color: batteryColor }} />
+                              <span>{batteryStr}</span>
+                            </div>
+                          </div>
+                          <div style={{ marginTop: 4, fontFamily: 'monospace' }}>{latestPos[0].toFixed(6)}, {latestPos[1].toFixed(6)}</div>
+                        </div>
+                      </Tooltip>
+                    </CircleMarker>
+                  );
+                })()}
               </>
             );
           })()
