@@ -26,11 +26,12 @@ import {
   selectDeviceLoading,
   selectDeviceLocations,
   selectDeviceStats,
+  selectDeviceError,
+  selectDeviceLocationsState,
 } from '../store/slices/deviceSlice';
 import { selectAuth, logout } from '../store/slices/authSlice';
 import type { Device } from '../types';
 import useWebSocket from '../hooks/useWebSocket';
-import type { RootState } from '../store/store';
 
 const DashboardPage: React.FC = () => {
   const dispatch = useAppDispatch();
@@ -40,8 +41,8 @@ const DashboardPage: React.FC = () => {
   const selectedDevice = useAppSelector(selectCurrentDevice);
   const locations = useAppSelector(selectDeviceLocations);
   const stats = useAppSelector(selectDeviceStats);
-  const locationsState = useAppSelector((state: RootState) => state.device.locations);
-  const deviceError = useAppSelector((state: RootState) => state.device.error);
+  const locationsState = useAppSelector(selectDeviceLocationsState);
+  const deviceError = useAppSelector(selectDeviceError);
   const [selectedDeviceId, setSelectedDeviceId] = useState<string | undefined>(undefined);
   const [panelsVisible, setPanelsVisible] = useState<boolean>(true);
   const [latestOnly, setLatestOnly] = useState<boolean>(true);

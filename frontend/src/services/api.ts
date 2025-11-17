@@ -1,7 +1,11 @@
 import axios, { AxiosInstance, AxiosRequestConfig, AxiosResponse } from 'axios';
 import { LoginCredentials, RegisterData, Device, Location, DeviceStats } from '../types';
 
-const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000/api/v1';
+const API_URL =
+  process.env.REACT_APP_API_URL ||
+  (typeof window !== 'undefined'
+    ? `${window.location.protocol}//${window.location.hostname}:5050/api/v1`
+    : 'http://localhost:5050/api/v1');
 
 class ApiService {
   private api: AxiosInstance;

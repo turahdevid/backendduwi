@@ -14,6 +14,9 @@ function resolveSocketBaseUrl() {
       return envUrl;
     }
   }
+  if (typeof window !== 'undefined') {
+    return `${window.location.protocol}//${window.location.hostname}:5050`;
+  }
   return 'http://localhost:5050';
 }
 
