@@ -129,11 +129,40 @@ const DeviceList: React.FC<DeviceListProps> = ({ devices, selectedId, onSelect, 
         </Box>
         <Dialog open={open} onClose={() => !submitting && setOpen(false)} fullWidth maxWidth="xs">
           <DialogTitle>Add Device</DialogTitle>
-          <DialogContent sx={{ pt: 1 }}>
+          <DialogContent sx={{ pt: 1, overflow: 'visible' }}>
             {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
             <Stack spacing={2}>
-              <TextField label="Device ID" value={deviceId} onChange={(e) => setDeviceId(e.target.value)} fullWidth autoFocus disabled={submitting} />
-              <TextField label="Name" value={name} onChange={(e) => setName(e.target.value)} fullWidth disabled={submitting} />
+              <TextField
+                label="Device ID"
+                value={deviceId}
+                onChange={(e) => setDeviceId(e.target.value)}
+                fullWidth
+                autoFocus
+                disabled={submitting}
+                variant="outlined"
+                autoComplete="off"
+                sx={{
+                  '& .MuiOutlinedInput-root': { overflow: 'visible' },
+                  '& .MuiOutlinedInput-notchedOutline': { overflow: 'visible' },
+                  '& .MuiOutlinedInput-root > fieldset': { overflow: 'visible' },
+                  '& .MuiInputLabel-root': { overflow: 'visible', zIndex: 2 },
+                }}
+              />
+              <TextField
+                label="Name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                fullWidth
+                disabled={submitting}
+                variant="outlined"
+                autoComplete="off"
+                sx={{
+                  '& .MuiOutlinedInput-root': { overflow: 'visible' },
+                  '& .MuiOutlinedInput-notchedOutline': { overflow: 'visible' },
+                  '& .MuiOutlinedInput-root > fieldset': { overflow: 'visible' },
+                  '& .MuiInputLabel-root': { overflow: 'visible', zIndex: 2 },
+                }}
+              />
             </Stack>
           </DialogContent>
           <DialogActions>
@@ -260,11 +289,40 @@ const DeviceList: React.FC<DeviceListProps> = ({ devices, selectedId, onSelect, 
       </List>
       <Dialog open={open} onClose={() => !submitting && setOpen(false)} fullWidth maxWidth="xs">
         <DialogTitle>Add Device</DialogTitle>
-        <DialogContent sx={{ pt: 1 }}>
+        <DialogContent sx={{ pt: 1, overflow: 'visible' }}>
           {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
           <Stack spacing={2}>
-            <TextField label="Device ID" value={deviceId} onChange={(e) => setDeviceId(e.target.value)} fullWidth autoFocus disabled={submitting} />
-            <TextField label="Name" value={name} onChange={(e) => setName(e.target.value)} fullWidth disabled={submitting} />
+            <TextField
+              label="Device ID"
+              value={deviceId}
+              onChange={(e) => setDeviceId(e.target.value)}
+              fullWidth
+              autoFocus
+              disabled={submitting}
+              variant="outlined"
+              autoComplete="off"
+              sx={{
+                '& .MuiOutlinedInput-root': { overflow: 'visible' },
+                '& .MuiOutlinedInput-notchedOutline': { overflow: 'visible' },
+                '& .MuiOutlinedInput-root > fieldset': { overflow: 'visible' },
+                '& .MuiInputLabel-root': { overflow: 'visible', zIndex: 2 },
+              }}
+            />
+            <TextField
+              label="Name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              fullWidth
+              disabled={submitting}
+              variant="outlined"
+              autoComplete="off"
+              sx={{
+                '& .MuiOutlinedInput-root': { overflow: 'visible' },
+                '& .MuiOutlinedInput-notchedOutline': { overflow: 'visible' },
+                '& .MuiOutlinedInput-root > fieldset': { overflow: 'visible' },
+                '& .MuiInputLabel-root': { overflow: 'visible', zIndex: 2 },
+              }}
+            />
           </Stack>
         </DialogContent>
         <DialogActions>

@@ -46,6 +46,7 @@ const DashboardPage: React.FC = () => {
   const [selectedDeviceId, setSelectedDeviceId] = useState<string | undefined>(undefined);
   const [panelsVisible, setPanelsVisible] = useState<boolean>(true);
   const [latestOnly, setLatestOnly] = useState<boolean>(true);
+  const [showAllDevices, setShowAllDevices] = useState<boolean>(false);
   const [dateStr, setDateStr] = useState<string | null>(null); // YYYY-MM-DD
   const [fromTimeStr, setFromTimeStr] = useState<string | null>(null); // HH:MM
   const [toTimeStr, setToTimeStr] = useState<string | null>(null); // HH:MM
@@ -243,10 +244,12 @@ const DashboardPage: React.FC = () => {
         <Box sx={{ position: 'absolute', inset: 0, zIndex: 0 }}>
           <MapView
             device={selectedDevice}
+            devices={devices as unknown as Device[]}
             locations={locations}
             height="100vh"
             bare
             latestOnly={latestOnly}
+            showAllDevices={showAllDevices}
             onMapReady={(m) => setMap(m)}
             from={pathFrom}
             to={pathTo}
@@ -304,6 +307,14 @@ const DashboardPage: React.FC = () => {
                     label={
                       <Typography variant="button" sx={{ fontWeight: 700, letterSpacing: '0.08em' }}>
                         SHOW PATH
+                      </Typography>
+                    }
+                  />
+                  <FormControlLabel
+                    control={<Switch color="primary" checked={showAllDevices} onChange={(e) => setShowAllDevices(e.target.checked)} disabled={!latestOnly} />}
+                    label={
+                      <Typography variant="button" sx={{ fontWeight: 700, letterSpacing: '0.08em' }}>
+                        SHOW ALL DEVICES
                       </Typography>
                     }
                   />

@@ -18,10 +18,12 @@ const DEFAULT_COORDINATES: [number, number] = [106.816666, -6.2]; // Jakarta as 
 
 interface MapViewProps {
   device?: Device | null;
+  devices?: Device[];
   locations: Location[];
   height?: number | string;
   bare?: boolean;
   latestOnly?: boolean;
+  showAllDevices?: boolean;
   autoFit?: boolean;
   onMapReady?: (map: L.Map) => void;
   from?: Date | string | null;
@@ -51,7 +53,7 @@ const PersistView: React.FC<{ onReady?: (map: L.Map) => void }> = ({ onReady }) 
   return null;
 };
 
-const MapView: React.FC<MapViewProps> = ({ device, locations, height = 420, bare = false, latestOnly = true, autoFit = false, onMapReady, from, to }) => {
+const MapView: React.FC<MapViewProps> = ({ device, devices, locations, height = 420, bare = false, latestOnly = true, showAllDevices = false, autoFit = false, onMapReady, from, to }) => {
   // Load persisted view
   const persisted = useMemo(() => {
     try {
@@ -103,6 +105,60 @@ const MapView: React.FC<MapViewProps> = ({ device, locations, height = 420, bare
         />
         <PersistView onReady={onMapReady} />
         {latestOnly ? (
+          showAllDevices && devices && devices.length > 0 ? (
+            <>
+              {devices.map((d) => {
+                const coords = (d as any)?.currentLocation?.coordinates as [number, number] | undefined;
+                if (!coords) return null;
+                const [lng, lat] = coords;
+                const online = !!d.isActive;
+                const color = online ? '#16a34a' : '#dc2626';
+                const speed = (d as any)?.currentLocation?.speed;
+                const sats = (d as any)?.currentLocation?.satellites;
+                const batteryObj = (d as any)?.currentLocation?.battery;
+                const level = typeof batteryObj?.level === 'number' ? Math.round(batteryObj.level) : null;
+                const charging = !!batteryObj?.isCharging;
+                const batteryStr = level != null ? `${level}%${charging ? ' (charging)' : ''}` : '-';
+                const batteryColor = level == null ? 'text.secondary' : level < 20 ? 'error.main' : level < 50 ? 'warning.main' : 'success.main';
+                const BatteryIcon = (() => {
+                  if (charging) return BatteryChargingFullRounded;
+                  if (level == null) return Battery4BarRounded;
+                  if (level < 5) return Battery0BarRounded;
+                  if (level < 25) return Battery2BarRounded;
+                  if (level < 60) return Battery4BarRounded;
+                  if (level < 85) return Battery6BarRounded;
+                  return BatteryFullRounded;
+                })();
+                return (
+                  <CircleMarker key={(d as any)._id || d.deviceId || d.name} center={[lat, lng]} radius={8} pathOptions={{ color: '#000000', weight: 2, fillColor: color, fillOpacity: 1 }}>
+                    <Tooltip className="glass-tooltip" direction="top" offset={[0, -8]} opacity={1} sticky>
+                      <div style={{
+                        padding: 8,
+                        borderRadius: 12,
+                        background: 'rgba(255,255,255,0.16)',
+                        border: '1px solid rgba(255,255,255,0.25)',
+                        boxShadow: '0 8px 24px rgba(0,0,0,0.2)',
+                        color: '#0f172a',
+                        backdropFilter: 'blur(8px)',
+                        WebkitBackdropFilter: 'blur(8px)'
+                      }}>
+                        <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 6 }}>{d?.name || d?.deviceId || 'Device'}</div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: 12 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}><SpeedRounded sx={{ fontSize: 16 }} />{typeof speed === 'number' ? `${speed.toFixed(1)} km/h` : '-'}</div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}><SatelliteAltRounded sx={{ fontSize: 16 }} />{typeof sats === 'number' ? sats : '-'}</div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                            <BatteryIcon sx={{ fontSize: 16, color: batteryColor }} />
+                            <span>{batteryStr}</span>
+                          </div>
+                        </div>
+                        <div style={{ marginTop: 4, fontFamily: 'monospace' }}>{lat.toFixed(6)}, {lng.toFixed(6)}</div>
+                      </div>
+                    </Tooltip>
+                  </CircleMarker>
+                );
+              })}
+            </>
+          ) : (
           latest && (() => {
             const [lng, lat] = latest.location.coordinates as [number, number];
             const online = !!device?.isActive;
@@ -151,6 +207,7 @@ const MapView: React.FC<MapViewProps> = ({ device, locations, height = 420, bare
               </CircleMarker>
             );
           })()
+          )
         ) : (
           (() => {
             // Apply time range filtering if provided
