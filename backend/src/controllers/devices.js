@@ -97,11 +97,6 @@ exports.updateDevice = asyncHandler(async (req, res, next) => {
     );
   }
 
-  // Prevent updating deviceId
-  if (req.body.deviceId) {
-    delete req.body.deviceId;
-  }
-
   device = await Device.findByIdAndUpdate(req.params.id, req.body, {
     new: true,
     runValidators: true
@@ -111,6 +106,53 @@ exports.updateDevice = asyncHandler(async (req, res, next) => {
     success: true,
     data: device
   });
+});
+
+// @desc    Get device geofence
+// @route   GET /api/v1/devices/:id/geofence
+// @access  Private
+exports.getDeviceGeofence = asyncHandler(async (req, res, next) => {
+  const device = await Device.findById(req.params.id).select('user geofence');
+  if (!device) {
+    return next(new ErrorResponse(`Device not found with id of ${req.params.id}`, 404));
+  }
+  if (device.user.toString() !== req.user.id && req.user.role !== 'admin') {
+    return next(new ErrorResponse(`User ${req.user.id} is not authorized to access this device`, 403));
+  }
+  res.status(200).json({ success: true, data: device.geofence || null });
+});
+
+// @desc    Update device geofence (GeoJSON Polygon). Pass null to clear.
+// @route   PUT /api/v1/devices/:id/geofence
+// @access  Private
+exports.updateDeviceGeofence = asyncHandler(async (req, res, next) => {
+  const base = await Device.findById(req.params.id).select('user');
+  if (!base) {
+    return next(new ErrorResponse(`Device not found with id of ${req.params.id}`, 404));
+  }
+  if (base.user.toString() !== req.user.id && req.user.role !== 'admin') {
+    return next(new ErrorResponse(`User ${req.user.id} is not authorized to update this device`, 403));
+  }
+
+  // Never allow deviceId changes through this route
+  if (req.body && req.body.deviceId) delete req.body.deviceId;
+
+  // Support both raw null and { geofence: null } to clear
+  const body = req.body == null ? null : req.body;
+  let update;
+  if (body === null || (typeof body === 'object' && body && body.geofence === null)) {
+    update = { $unset: { geofence: '' } };
+  } else {
+    // Accept either raw Polygon or { geofence: Polygon }
+    const polygon = (body && body.type === 'Polygon') ? body : body?.geofence;
+    if (!polygon || polygon.type !== 'Polygon' || !Array.isArray(polygon.coordinates)) {
+      return next(new ErrorResponse('Invalid geofence payload. Expected GeoJSON Polygon.', 400));
+    }
+    update = { $set: { geofence: polygon } };
+  }
+
+  const updated = await Device.findByIdAndUpdate(req.params.id, update, { new: true, runValidators: true });
+  res.status(200).json({ success: true, data: updated?.geofence || null });
 });
 
 // @desc    Delete device

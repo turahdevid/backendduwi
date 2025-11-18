@@ -10,7 +10,9 @@ const {
   getDeviceStats,
   heartbeatById,
   heartbeatByDeviceId,
-  simulateLocationByDeviceId
+  simulateLocationByDeviceId,
+  getDeviceGeofence,
+  updateDeviceGeofence
 } = require('../controllers/devices');
 
 const Device = require('../models/Device');
@@ -42,6 +44,11 @@ router
   .get(getDevice)
   .put(updateDevice)
   .delete(deleteDevice);
+
+// Geofence routes
+router.route('/:id/geofence')
+  .get(getDeviceGeofence)
+  .put(updateDeviceGeofence);
 
 // Device specific routes
 router.route('/:id/locations').get(getDeviceLocations);

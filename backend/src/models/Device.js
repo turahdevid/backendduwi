@@ -37,6 +37,30 @@ const deviceSchema = new mongoose.Schema({
     },
     timestamp: Date
   },
+  // Optional device geofence stored as GeoJSON Polygon
+  geofence: {
+    type: {
+      type: String,
+      enum: ['Polygon'],
+      default: undefined
+    },
+    coordinates: {
+      type: [[[Number]]],
+      validate: {
+        validator: function (val) {
+          // coordinates must be an array of linear rings, each with at least 4 positions and closed
+          if (!Array.isArray(val) || val.length === 0) return false;
+          return val.every(ring => Array.isArray(ring) && ring.length >= 4 &&
+            ring[0].length === 2 &&
+            ring[ring.length - 1].length === 2 &&
+            ring[0][0] === ring[ring.length - 1][0] &&
+            ring[0][1] === ring[ring.length - 1][1]);
+        },
+        message: 'Geofence polygon rings must be closed (first and last coordinate equal) and contain at least 4 positions.'
+      },
+      default: undefined
+    }
+  },
   user: {
     type: mongoose.Schema.ObjectId,
     ref: 'User',
@@ -58,5 +82,6 @@ deviceSchema.pre('save', async function(next) {
 
 // Create a geospatial index for location-based queries
 deviceSchema.index({ 'currentLocation': '2dsphere' });
+deviceSchema.index({ geofence: '2dsphere' });
 
 module.exports = mongoose.model('Device', deviceSchema);
