@@ -120,7 +120,13 @@ const GeofenceEditor: React.FC<GeofenceEditorProps> = ({ center = [ -6.2, 106.8 
   const polygonRef = useRef<GeoJsonPolygon | null>(polygon || null);
 
   return (
-    <Box sx={{ position: 'relative', width: '100%', height: '100%' }}>
+    <Box sx={{
+      position: 'relative',
+      width: '100%',
+      height: '100%',
+      '& .leaflet-top.leaflet-left': { marginTop: '68px', marginLeft: '12px' },
+      '& .leaflet-top.leaflet-right': { marginTop: '68px', marginRight: '12px' }
+    }}>
       <MapContainer center={center} zoom={zoom} style={{ width: '100%', height: '100%' }}>
         <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
         <FeatureGroup />

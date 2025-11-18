@@ -493,21 +493,46 @@ const DeviceList: React.FC<DeviceListProps> = ({ devices, selectedId, onSelect, 
         </Box>
       )}
       {/* Geofence fullscreen editor */}
-      <Dialog fullScreen open={geoOpen} onClose={() => !geoSaving && setGeoOpen(false)}>
-        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, borderBottom: '1px solid', borderColor: 'divider' }}>
-          <Typography variant="subtitle1" fontWeight={600}>
-            {geoDevice?.name || geoDevice?.deviceId || 'Device'} – Geofence
-          </Typography>
-          <Stack direction="row" spacing={1}>
-            <Button onClick={() => setGeoOpen(false)} disabled={geoSaving}>Cancel</Button>
-            <Button color="warning" variant="outlined" onClick={() => setGeoPolygon(null)} disabled={geoSaving}>Clear</Button>
-            <Button variant="contained" onClick={handleSaveGeofence} disabled={geoSaving}>{geoSaving ? 'Saving…' : 'Save'}</Button>
-          </Stack>
-        </Box>
-        <DialogContent sx={{ p: 0, height: '100%' }}>
+      <Dialog
+        fullScreen
+        open={geoOpen}
+        onClose={() => !geoSaving && setGeoOpen(false)}
+        PaperProps={{ sx: { bgcolor: 'transparent', backgroundImage: 'none' } }}
+      >
+        <DialogContent sx={{ p: 0, height: '100%', bgcolor: 'transparent', position: 'relative' }}>
+          {/* Overlay controls on top of the map */}
+          <Box
+            sx={{
+              position: 'absolute',
+              top: 16,
+              left: 16,
+              right: 16,
+              zIndex: 1000,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              p: 1,
+              borderRadius: 2,
+              backdropFilter: 'blur(10px)',
+              WebkitBackdropFilter: 'blur(10px)',
+              background: 'linear-gradient(180deg, rgba(255,255,255,0.18), rgba(255,255,255,0.10))',
+              border: '1px solid rgba(255,255,255,0.25)',
+              boxShadow: '0 8px 24px rgba(0,0,0,0.25)'
+            }}
+          >
+            <Typography variant="subtitle1" fontWeight={600}>
+              {geoDevice?.name || geoDevice?.deviceId || 'Device'} – Geofence
+            </Typography>
+            <Stack direction="row" spacing={1}>
+              <Button onClick={() => setGeoOpen(false)} disabled={geoSaving}>Cancel</Button>
+              <Button color="warning" variant="outlined" onClick={() => setGeoPolygon(null)} disabled={geoSaving}>Clear</Button>
+              <Button variant="contained" onClick={handleSaveGeofence} disabled={geoSaving}>{geoSaving ? 'Saving…' : 'Save'}</Button>
+            </Stack>
+          </Box>
+          {/* Full-bleed map */}
           <Box sx={{ width: '100%', height: '100vh' }}>
             {!geoLoading && (
-              <GeofenceEditor key={geoPolygon ? 'poly' : 'empty'} polygon={geoPolygon} onChange={setGeoPolygon} />
+              <GeofenceEditor polygon={geoPolygon} onChange={setGeoPolygon} />
             )}
             {geoLoading && (
               <Box sx={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
